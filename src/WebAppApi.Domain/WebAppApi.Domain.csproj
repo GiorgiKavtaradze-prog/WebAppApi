@@ -1,0 +1,8 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>WebAppApi.Domain</RootNamespace>
+    <AssemblyName>WebAppApi.Domain</AssemblyName>
+  </PropertyGroup>
+
+</Project>

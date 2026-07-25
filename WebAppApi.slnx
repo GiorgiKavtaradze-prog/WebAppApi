@@ -1,3 +1,11 @@
 <Solution>
-  <Project Path="WebAppApi/WebAppApi.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/WebAppApi.Domain/WebAppApi.Domain.csproj" />
+    <Project Path="src/WebAppApi.Application/WebAppApi.Application.csproj" />
+    <Project Path="src/WebAppApi.Infrastructure/WebAppApi.Infrastructure.csproj" />
+    <Project Path="src/WebAppApi.Api/WebAppApi.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WebAppApi.UnitTests/WebAppApi.UnitTests.csproj" />
+  </Folder>
 </Solution>
