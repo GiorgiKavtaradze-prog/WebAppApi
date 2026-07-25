@@ -1,0 +1,39 @@
+@baseUrl = http://localhost:5159
+@token = {{login.response.body.$.data.token}}
+
+### Register
+POST {{baseUrl}}/api/Auth/Register
+Content-Type: application/json
+
+{
+  "name": "Admin User",
+  "email": "admin@company.com",
+  "password": "Admin123!"
+}
+
+### Login
+# @name login
+POST {{baseUrl}}/api/Auth/Login
+Content-Type: application/json
+
+{
+  "email": "admin@company.com",
+  "password": "Admin123!"
+}
+
+### Create employee
+POST {{baseUrl}}/api/Employee
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Alice Johnson",
+  "dob": "1988-03-20",
+  "position": "Developer",
+  "department": "Engineering",
+  "emailAddress": "alice@company.com"
+}
+
+### List employees
+GET {{baseUrl}}/api/Employee?pageNumber=1&pageSize=10
+Authorization: Bearer {{token}}
