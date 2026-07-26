@@ -1,9 +1,11 @@
+using AutoMapper;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using WebAppApi.Application.Abstractions.Persistence;
 using WebAppApi.Application.DTOs.Employees;
+using WebAppApi.Application.Mapping;
 using WebAppApi.Application.Services;
 using WebAppApi.Domain.Entities;
 using Xunit;
@@ -12,6 +14,14 @@ namespace WebAppApi.UnitTests.Services;
 
 public sealed class EmployeeServiceTests
 {
+    private readonly IMapper _mapper;
+
+    public EmployeeServiceTests()
+    {
+        var config = new MapperConfiguration(cfg => cfg.AddProfile<EmployeeMappingProfile>(), NullLoggerFactory.Instance);
+        _mapper = config.CreateMapper();
+    }
+
     [Fact]
     public async Task CreateAsync_WithValidData_ReturnsSuccess()
     {
@@ -19,7 +29,7 @@ public sealed class EmployeeServiceTests
         var unitOfWork = Substitute.For<IUnitOfWork>();
         repository.ExistsByEmailAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(false);
 
-        var sut = new EmployeeService(repository, unitOfWork, NullLogger<EmployeeService>.Instance);
+        var sut = new EmployeeService(repository, unitOfWork, _mapper, NullLogger<EmployeeService>.Instance);
 
         var result = await sut.CreateAsync(new EmployeeCreateDto
         {
@@ -42,7 +52,7 @@ public sealed class EmployeeServiceTests
         var unitOfWork = Substitute.For<IUnitOfWork>();
         repository.ExistsByEmailAsync("alice@company.com", Arg.Any<CancellationToken>()).Returns(true);
 
-        var sut = new EmployeeService(repository, unitOfWork, NullLogger<EmployeeService>.Instance);
+        var sut = new EmployeeService(repository, unitOfWork, _mapper, NullLogger<EmployeeService>.Instance);
 
         var result = await sut.CreateAsync(new EmployeeCreateDto
         {
@@ -63,7 +73,7 @@ public sealed class EmployeeServiceTests
         var id = Guid.NewGuid();
         repository.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns((Employee?)null);
 
-        var sut = new EmployeeService(repository, unitOfWork, NullLogger<EmployeeService>.Instance);
+        var sut = new EmployeeService(repository, unitOfWork, _mapper, NullLogger<EmployeeService>.Instance);
         var result = await sut.GetByIdAsync(id);
 
         result.IsSuccess.Should().BeFalse();
@@ -84,7 +94,7 @@ public sealed class EmployeeServiceTests
         };
         repository.GetByIdAsync(employee.Id, Arg.Any<CancellationToken>()).Returns(employee);
 
-        var sut = new EmployeeService(repository, unitOfWork, NullLogger<EmployeeService>.Instance);
+        var sut = new EmployeeService(repository, unitOfWork, _mapper, NullLogger<EmployeeService>.Instance);
         var result = await sut.DeleteAsync(employee.Id);
 
         result.IsSuccess.Should().BeTrue();
@@ -108,6 +118,7 @@ public sealed class EmployeeServiceTests
         var sut = new EmployeeService(
             new WebAppApi.Infrastructure.Persistence.Repositories.EmployeeRepository(context),
             context,
+            _mapper,
             NullLogger<EmployeeService>.Instance);
 
         var result = await sut.GetAllAsync(pageNumber: 1, pageSize: 10);
@@ -116,5 +127,87 @@ public sealed class EmployeeServiceTests
         result.TotalCount.Should().Be(2);
         result.Data.Should().HaveCount(2);
         result.Data[0].Name.Should().Be("Ann");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WithValidId_ReturnsSuccess()
+    {
+        var repository = Substitute.For<IEmployeeRepository>();
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        var employeeId = Guid.NewGuid();
+        var existing = new Employee
+        {
+            Id = employeeId,
+            Name = "Alice",
+            EmailAddress = "alice@company.com",
+            CreatedDate = DateTime.UtcNow
+        };
+        repository.GetByIdAsync(employeeId, Arg.Any<CancellationToken>()).Returns(existing);
+        repository.ExistsByEmailAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        var sut = new EmployeeService(repository, unitOfWork, _mapper, NullLogger<EmployeeService>.Instance);
+
+        var result = await sut.UpdateAsync(new EmployeeUpdateDto
+        {
+            Id = employeeId,
+            Name = "Alice Smith",
+            Position = "Senior Engineer"
+        });
+
+        result.IsSuccess.Should().BeTrue();
+        existing.Name.Should().Be("Alice Smith");
+        existing.Position.Should().Be("Senior Engineer");
+        repository.Received(1).Update(existing);
+        await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WithMissingId_ReturnsFailure()
+    {
+        var repository = Substitute.For<IEmployeeRepository>();
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        var employeeId = Guid.NewGuid();
+        repository.GetByIdAsync(employeeId, Arg.Any<CancellationToken>()).Returns((Employee?)null);
+
+        var sut = new EmployeeService(repository, unitOfWork, _mapper, NullLogger<EmployeeService>.Instance);
+
+        var result = await sut.UpdateAsync(new EmployeeUpdateDto
+        {
+            Id = employeeId,
+            Name = "Alice Smith"
+        });
+
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Contain("not found");
+        await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WithDuplicateEmail_ReturnsFailure()
+    {
+        var repository = Substitute.For<IEmployeeRepository>();
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        var employeeId = Guid.NewGuid();
+        var existing = new Employee
+        {
+            Id = employeeId,
+            Name = "Alice",
+            EmailAddress = "alice@company.com",
+            CreatedDate = DateTime.UtcNow
+        };
+        repository.GetByIdAsync(employeeId, Arg.Any<CancellationToken>()).Returns(existing);
+        repository.ExistsByEmailAsync("bob@company.com", Arg.Any<CancellationToken>()).Returns(true);
+
+        var sut = new EmployeeService(repository, unitOfWork, _mapper, NullLogger<EmployeeService>.Instance);
+
+        var result = await sut.UpdateAsync(new EmployeeUpdateDto
+        {
+            Id = employeeId,
+            EmailAddress = "bob@company.com"
+        });
+
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Contain("already exists");
+        await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }

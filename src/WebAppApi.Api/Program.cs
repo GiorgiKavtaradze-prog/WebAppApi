@@ -16,10 +16,6 @@ var builder = WebApplication.CreateBuilder(args);
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 
 builder.Services.AddApplication();
-
-builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
-
-builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 
 builder.Services.AddOptions<RateLimitSettings>()

@@ -2,7 +2,7 @@
 @token = {{login.response.body.$.data.token}}
 
 ### Register
-POST {{baseUrl}}/api/Auth/Register
+POST {{baseUrl}}/api/v1/Auth/register
 Content-Type: application/json
 
 {
@@ -13,7 +13,7 @@ Content-Type: application/json
 
 ### Login
 # @name login
-POST {{baseUrl}}/api/Auth/Login
+POST {{baseUrl}}/api/v1/Auth/login
 Content-Type: application/json
 
 {
@@ -22,7 +22,7 @@ Content-Type: application/json
 }
 
 ### Create employee
-POST {{baseUrl}}/api/Employee
+POST {{baseUrl}}/api/v1/Employee
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -35,5 +35,5 @@ Content-Type: application/json
 }
 
 ### List employees
-GET {{baseUrl}}/api/Employee?pageNumber=1&pageSize=10
+GET {{baseUrl}}/api/v1/Employee?pageNumber=1&pageSize=10
 Authorization: Bearer {{token}}

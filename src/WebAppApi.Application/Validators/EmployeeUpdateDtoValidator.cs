@@ -7,10 +7,13 @@ public sealed class EmployeeUpdateDtoValidator : AbstractValidator<EmployeeUpdat
 {
     public EmployeeUpdateDtoValidator()
     {
+        RuleFor(x => x.Id)
+            .NotEmpty().WithMessage("Employee ID is required.");
+
         RuleFor(x => x.EmailAddress)
-            .NotEmpty().WithMessage("Email address is required.")
             .EmailAddress().WithMessage("Invalid email format.")
-            .MaximumLength(255).WithMessage("Email must not exceed 255 characters.");
+            .MaximumLength(255).WithMessage("Email must not exceed 255 characters.")
+            .When(x => !string.IsNullOrWhiteSpace(x.EmailAddress));
 
         RuleFor(x => x.Name)
             .MaximumLength(100).WithMessage("Name must not exceed 100 characters.")

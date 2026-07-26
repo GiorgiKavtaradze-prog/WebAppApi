@@ -8,6 +8,8 @@ public sealed class ResponseResult<T>
 
     public bool Status { get; set; }
 
+    public bool IsSuccess { get; set; }
+
     public object? Meta { get; set; }
 
     public static ResponseResult<T> Success(T? data, string message, object? meta = null)
@@ -16,6 +18,7 @@ public sealed class ResponseResult<T>
             Data = data,
             Message = message,
             Status = true,
+            IsSuccess = true,
             Meta = meta
         };
 
@@ -24,6 +27,7 @@ public sealed class ResponseResult<T>
         {
             Data = data,
             Message = message,
-            Status = false
+            Status = false,
+            IsSuccess = false
         };
 }

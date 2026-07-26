@@ -1,3 +1,4 @@
+using AutoMapper;
 using Microsoft.Extensions.Logging;
 using WebAppApi.Application.Abstractions.Persistence;
 using WebAppApi.Application.Abstractions.Security;
@@ -13,6 +14,7 @@ public sealed class AuthService(
     IUnitOfWork unitOfWork,
     IPasswordHasher passwordHasher,
     IJwtTokenGenerator jwtTokenGenerator,
+    IMapper mapper,
     ILogger<AuthService> logger) : IAuthService
 {
     private const string InvalidRequestMessage = "Please provide all required details.";
@@ -71,13 +73,11 @@ public sealed class AuthService(
             return Result.Failure("User already exists. Please use a different email.");
         }
 
-        var user = new User
-        {
-            Id = Guid.NewGuid(),
-            Name = dto.Name.Trim(),
-            Email = normalizedEmail,
-            PasswordHash = passwordHasher.Hash(dto.Password)
-        };
+        var user = mapper.Map<User>(dto);
+        user.Id = Guid.NewGuid();
+        user.Name = dto.Name.Trim();
+        user.Email = normalizedEmail;
+        user.PasswordHash = passwordHasher.Hash(dto.Password);
 
         await userRepository.AddAsync(user, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
