@@ -8,152 +8,151 @@ using WebAppApi.Infrastructure.Persistence;
 
 #nullable disable
 
-namespace WebAppApi.Infrastructure.Persistence.Migrations
+namespace WebAppApi.Infrastructure.Persistence.Migrations;
+
+[DbContext(typeof(AppDbContext))]
+partial class AppDbContextModelSnapshot : ModelSnapshot
 {
-    [DbContext(typeof(AppDbContext))]
-    partial class AppDbContextModelSnapshot : ModelSnapshot
+    protected override void BuildModel(ModelBuilder modelBuilder)
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
-        {
 #pragma warning disable 612, 618
-            modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.5")
-                .HasAnnotation("Relational:MaxIdentifierLength", 128);
+        modelBuilder
+            .HasAnnotation("ProductVersion", "10.0.5")
+            .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
-            SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+        SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("WebAppApi.Domain.Entities.Department", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+        modelBuilder.Entity("WebAppApi.Domain.Entities.Department", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
-                    b.HasKey("Id");
+                b.HasKey("Id");
 
-                    b.ToTable("Departments", (string)null);
-                });
+                b.ToTable("Departments", (string)null);
+            });
 
-            modelBuilder.Entity("WebAppApi.Domain.Entities.Employee", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+        modelBuilder.Entity("WebAppApi.Domain.Entities.Employee", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime2");
+                b.Property<DateTime>("CreatedDate")
+                    .HasColumnType("datetime2");
 
-                    b.Property<DateOnly?>("DateOfBirth")
-                        .HasColumnType("date")
-                        .HasColumnName("DOB");
+                b.Property<DateOnly?>("DateOfBirth")
+                    .HasColumnType("date")
+                    .HasColumnName("DOB");
 
-                    b.Property<string>("Department")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                b.Property<string>("Department")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
-                    b.Property<int?>("DepartmentId")
-                        .HasColumnType("int");
+                b.Property<int?>("DepartmentId")
+                    .HasColumnType("int");
 
-                    b.Property<string>("EmailAddress")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
+                b.Property<string>("EmailAddress")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
 
-                    b.Property<DateTime?>("LastModifiedDate")
-                        .HasColumnType("datetime2");
+                b.Property<DateTime?>("LastModifiedDate")
+                    .HasColumnType("datetime2");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("Position")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                b.Property<string>("Position")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
-                    b.HasKey("Id");
+                b.HasKey("Id");
 
-                    b.HasIndex("DepartmentId");
+                b.HasIndex("DepartmentId");
 
-                    b.HasIndex("EmailAddress")
-                        .IsUnique();
+                b.HasIndex("EmailAddress")
+                    .IsUnique();
 
-                    b.ToTable("Employees", (string)null);
-                });
+                b.ToTable("Employees", (string)null);
+            });
 
-            modelBuilder.Entity("WebAppApi.Domain.Entities.Salary", b =>
-                {
-                    b.Property<int>("SalaryBandId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+        modelBuilder.Entity("WebAppApi.Domain.Entities.Salary", b =>
+            {
+                b.Property<int>("SalaryBandId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SalaryBandId"));
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SalaryBandId"));
 
-                    b.Property<decimal>("MaxSalary")
-                        .HasColumnType("decimal(18,2)");
+                b.Property<decimal>("MaxSalary")
+                    .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal>("MinSalary")
-                        .HasColumnType("decimal(18,2)");
+                b.Property<decimal>("MinSalary")
+                    .HasColumnType("decimal(18,2)");
 
-                    b.HasKey("SalaryBandId");
+                b.HasKey("SalaryBandId");
 
-                    b.ToTable("Salaries", (string)null);
-                });
+                b.ToTable("Salaries", (string)null);
+            });
 
-            modelBuilder.Entity("WebAppApi.Domain.Entities.User", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+        modelBuilder.Entity("WebAppApi.Domain.Entities.User", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("Password");
+                b.Property<string>("PasswordHash")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("Password");
 
-                    b.HasKey("Id");
+                b.HasKey("Id");
 
-                    b.HasIndex("Email")
-                        .IsUnique();
+                b.HasIndex("Email")
+                    .IsUnique();
 
-                    b.ToTable("AccountUsers", (string)null);
-                });
+                b.ToTable("AccountUsers", (string)null);
+            });
 
-            modelBuilder.Entity("WebAppApi.Domain.Entities.Employee", b =>
-                {
-                    b.HasOne("WebAppApi.Domain.Entities.Department", "DepartmentEntity")
-                        .WithMany("Employees")
-                        .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity("WebAppApi.Domain.Entities.Employee", b =>
+            {
+                b.HasOne("WebAppApi.Domain.Entities.Department", "DepartmentEntity")
+                    .WithMany("Employees")
+                    .HasForeignKey("DepartmentId")
+                    .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Navigation("DepartmentEntity");
-                });
+                b.Navigation("DepartmentEntity");
+            });
 
-            modelBuilder.Entity("WebAppApi.Domain.Entities.Department", b =>
-                {
-                    b.Navigation("Employees");
-                });
+        modelBuilder.Entity("WebAppApi.Domain.Entities.Department", b =>
+            {
+                b.Navigation("Employees");
+            });
 #pragma warning restore 612, 618
-        }
     }
 }

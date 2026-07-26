@@ -6,12 +6,12 @@ using WebAppApi.Application.DTOs.Auth;
 
 namespace WebAppApi.Api.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/v1/[controller]")]
 [ApiController]
 [EnableRateLimiting("auth")]
 public sealed class AuthController(IAuthService authService) : ControllerBase
 {
-    [HttpPost("Login")]
+    [HttpPost("login")]
     [ProducesResponseType(typeof(ResponseResult<TokenDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ResponseResult<TokenDto>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ResponseResult<TokenDto>), StatusCodes.Status400BadRequest)]
@@ -35,8 +35,8 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         return Ok(ResponseResult<TokenDto>.Success(result.Data, message));
     }
 
-    [HttpPost("Register")]
-    [ProducesResponseType(typeof(ResponseResult<string>), StatusCodes.Status200OK)]
+    [HttpPost("register")]
+    [ProducesResponseType(typeof(ResponseResult<string>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ResponseResult<string>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Register(
         [FromBody] UserRegisterDto userRegisterDto,
@@ -50,6 +50,6 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
             return BadRequest(ResponseResult<string>.Failure(null, message));
         }
 
-        return Ok(ResponseResult<string>.Success(null, message));
+        return Created(string.Empty, ResponseResult<string>.Success(null, message));
     }
 }

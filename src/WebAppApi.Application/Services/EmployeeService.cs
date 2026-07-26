@@ -1,3 +1,4 @@
+using AutoMapper;
 using Microsoft.Extensions.Logging;
 using WebAppApi.Application.Abstractions.Persistence;
 using WebAppApi.Application.Abstractions.Services;
@@ -10,6 +11,7 @@ namespace WebAppApi.Application.Services;
 public sealed class EmployeeService(
     IEmployeeRepository employeeRepository,
     IUnitOfWork unitOfWork,
+    IMapper mapper,
     ILogger<EmployeeService> logger) : IEmployeeService
 {
     private const int DefaultPageNumber = 1;
@@ -27,7 +29,7 @@ public sealed class EmployeeService(
 
         var totalCount = await employeeRepository.CountAsync(cancellationToken);
         var employees = await employeeRepository.GetPagedAsync(pageNumber, pageSize, cancellationToken);
-        var items = employees.Select(MapToDto).ToList();
+        var items = mapper.Map<List<EmployeeDto>>(employees);
 
         logger.LogInformation("Retrieved {Count} employees (page {PageNumber})", items.Count, pageNumber);
         return PagedResult<EmployeeDto>.Success(
@@ -48,7 +50,7 @@ public sealed class EmployeeService(
         }
 
         logger.LogInformation("Retrieved employee with ID: {Id}", id);
-        return Result<EmployeeDto>.Success(MapToDto(employee), "Employee retrieved successfully");
+        return Result<EmployeeDto>.Success(mapper.Map<EmployeeDto>(employee), "Employee retrieved successfully");
     }
 
     public async Task<Result> CreateAsync(EmployeeCreateDto employee, CancellationToken cancellationToken = default)
@@ -66,17 +68,14 @@ public sealed class EmployeeService(
             return Result.Failure("Employee already exists with the same email address");
         }
 
-        var entity = new Employee
-        {
-            Id = Guid.NewGuid(),
-            CreatedDate = DateTime.UtcNow,
-            LastModifiedDate = null,
-            Department = employee.Department?.Trim(),
-            DateOfBirth = employee.DOB,
-            Name = employee.Name.Trim(),
-            EmailAddress = normalizedEmail,
-            Position = employee.Position?.Trim()
-        };
+        var entity = mapper.Map<Employee>(employee);
+        entity.Id = Guid.NewGuid();
+        entity.CreatedDate = DateTime.UtcNow;
+        entity.LastModifiedDate = null;
+        entity.Name = employee.Name.Trim();
+        entity.EmailAddress = normalizedEmail;
+        entity.Position = employee.Position?.Trim();
+        entity.Department = employee.Department?.Trim();
 
         await employeeRepository.AddAsync(entity, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -89,29 +88,33 @@ public sealed class EmployeeService(
     {
         ArgumentNullException.ThrowIfNull(employee);
 
-        if (string.IsNullOrWhiteSpace(employee.EmailAddress))
-        {
-            return Result.Failure(InvalidRequestMessage);
-        }
-
-        var normalizedEmail = NormalizeEmail(employee.EmailAddress);
-        var existing = await employeeRepository.GetByEmailAsync(normalizedEmail, cancellationToken);
+        var existing = await employeeRepository.GetByIdAsync(employee.Id, cancellationToken);
         if (existing is null)
         {
-            return Result.Failure("Employee not found with this email address");
+            return Result.Failure("Employee not found with this ID");
+        }
+
+        if (!string.IsNullOrWhiteSpace(employee.EmailAddress))
+        {
+            var normalizedEmail = NormalizeEmail(employee.EmailAddress);
+            if (normalizedEmail != existing.EmailAddress &&
+                await employeeRepository.ExistsByEmailAsync(normalizedEmail, cancellationToken))
+            {
+                return Result.Failure("Another employee already exists with this email address");
+            }
+            existing.EmailAddress = normalizedEmail;
         }
 
         existing.Position = string.IsNullOrWhiteSpace(employee.Position) ? existing.Position : employee.Position.Trim();
         existing.DateOfBirth = employee.DOB ?? existing.DateOfBirth;
         existing.Name = string.IsNullOrWhiteSpace(employee.Name) ? existing.Name : employee.Name.Trim();
-        existing.EmailAddress = normalizedEmail;
         existing.Department = string.IsNullOrWhiteSpace(employee.Department) ? existing.Department : employee.Department.Trim();
         existing.LastModifiedDate = DateTime.UtcNow;
 
         employeeRepository.Update(existing);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation("Updated employee with email: {Email}", normalizedEmail);
+        logger.LogInformation("Updated employee with ID: {Id}", employee.Id);
         return Result.Success("Employee updated successfully.");
     }
 
@@ -129,18 +132,6 @@ public sealed class EmployeeService(
         logger.LogInformation("Deleted employee with ID: {Id}", id);
         return Result.Success("Employee deleted successfully.");
     }
-
-    private static EmployeeDto MapToDto(Employee employee) => new()
-    {
-        Id = employee.Id,
-        CreatedDate = employee.CreatedDate,
-        LastModifiedDate = employee.LastModifiedDate,
-        Department = employee.Department,
-        DOB = employee.DateOfBirth,
-        Name = employee.Name,
-        EmailAddress = employee.EmailAddress,
-        Position = employee.Position
-    };
 
     private static string NormalizeEmail(string email)
         => email.Trim().ToLowerInvariant();

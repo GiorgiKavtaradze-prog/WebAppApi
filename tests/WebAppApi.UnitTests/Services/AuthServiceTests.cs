@@ -1,9 +1,11 @@
+using AutoMapper;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using WebAppApi.Application.Abstractions.Security;
 using WebAppApi.Application.DTOs.Auth;
+using WebAppApi.Application.Mapping;
 using WebAppApi.Application.Options;
 using WebAppApi.Application.Services;
 using WebAppApi.Domain.Entities;
@@ -16,6 +18,8 @@ namespace WebAppApi.UnitTests.Services;
 
 public sealed class AuthServiceTests
 {
+    private static readonly IMapper Mapper = new MapperConfiguration(cfg => cfg.AddProfile<UserMappingProfile>(), NullLoggerFactory.Instance).CreateMapper();
+
     [Fact]
     public async Task RegisterAsync_WithValidData_ReturnsSuccess()
     {
@@ -162,6 +166,7 @@ public sealed class AuthServiceTests
             context,
             passwordHasher,
             new JwtTokenGenerator(jwt),
+            Mapper,
             NullLogger<AuthService>.Instance);
     }
 }

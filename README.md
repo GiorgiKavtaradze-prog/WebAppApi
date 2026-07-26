@@ -16,6 +16,7 @@ src/
 tests/
   WebAppApi.UnitTests/       # xUnit + NSubstitute + FluentAssertions
 ```
+
 ### Authentication Sequence
 
 ```mermaid
@@ -28,21 +29,21 @@ sequenceDiagram
     participant SQLServer
     participant JWT as JWT Middleware
 
-    Client->>AuthController: POST /api/Auth/Register
+    Client->>AuthController: POST /api/v1/Auth/register
     AuthController->>AuthService: RegisterUser(dto)
     AuthService->>DbContext: Check email exists
     AuthService->>DbContext: Add user (hashed password)
     DbContext->>SQLServer: INSERT AccountUsers
-    AuthService-->>Client: ResponseResult (200)
+    AuthService-->>Client: ResponseResult (201)
 
-    Client->>AuthController: POST /api/Auth/Login
+    Client->>AuthController: POST /api/v1/Auth/login
     AuthController->>AuthService: LoginUser(dto)
     AuthService->>DbContext: Find user by email
     AuthService->>AuthService: Verify password hash
     AuthService->>AuthService: Generate JWT (30 min)
     AuthService-->>Client: ResponseResult + token
 
-    Client->>JWT: GET /api/Employee/... + Bearer token
+    Client->>JWT: GET /api/v1/Employee/... + Bearer token
     JWT->>JWT: Validate signature, issuer, audience, expiry
     JWT->>AuthController: Authorized request
     AuthController-->>Client: Employee data
@@ -91,13 +92,13 @@ Environment variable examples:
 
 | Method | Route | Auth | Description |
 |--------|-------|------|-------------|
-| POST | `/api/Auth/Register` | No | Create account |
-| POST | `/api/Auth/Login` | No | Issue JWT |
-| GET | `/api/Employee` | JWT | Paged list (`pageNumber`, `pageSize`) |
-| GET | `/api/Employee/{id}` | JWT | Get by id |
-| POST | `/api/Employee` | JWT | Create |
-| PUT | `/api/Employee` | JWT | Update by email |
-| DELETE | `/api/Employee/{id}` | JWT | Delete |
+| POST | `/api/v1/Auth/register` | No | Create account |
+| POST | `/api/v1/Auth/login` | No | Issue JWT |
+| GET | `/api/v1/Employee` | JWT | Paged list (`pageNumber`, `pageSize`) |
+| GET | `/api/v1/Employee/{id}` | JWT | Get by id |
+| POST | `/api/v1/Employee` | JWT | Create |
+| PUT | `/api/v1/Employee/{id}` | JWT | Update by id |
+| DELETE | `/api/v1/Employee/{id}` | JWT | Delete |
 
 All endpoints return `ResponseResult<T>`:
 
@@ -110,16 +111,16 @@ All endpoints return `ResponseResult<T>`:
 ```bash
 BASE=http://localhost:5159
 
-curl -s -X POST $BASE/api/Auth/Register \
+curl -s -X POST $BASE/api/v1/Auth/register \
   -H "Content-Type: application/json" \
   -d '{"name":"Admin","email":"admin@company.com","password":"Admin123!"}'
 
-TOKEN=$(curl -s -X POST $BASE/api/Auth/Login \
+TOKEN=$(curl -s -X POST $BASE/api/v1/Auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"admin@company.com","password":"Admin123!"}' \
   | jq -r '.data.token')
 
-curl -s -X POST $BASE/api/Employee \
+curl -s -X POST $BASE/api/v1/Employee \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Alice","emailAddress":"alice@company.com","position":"Engineer","department":"IT","dob":"1990-05-15"}'
@@ -137,16 +138,20 @@ dotnet test WebAppApi.slnx
 | Area | Coverage |
 |------|----------|
 | `AuthServiceTests` | Register success/duplicate/invalid input; login success/wrong password/unknown user |
-| `EmployeeServiceTests` | Create success/duplicate; get missing; delete; paged list ordering |
+| `EmployeeServiceTests` | Create success/duplicate; get missing; delete; paged list ordering; update by id |
+| `EmployeeMappingProfileTests` | AutoMapper profile validation (`AssertConfigurationIsValid`) & entity/DTO mapping accuracy |
+| `UserMappingProfileTests` | AutoMapper profile validation & user registration DTO-to-entity mapping accuracy |
 
 ## Design choices
 
+- **AutoMapper Integration** for declarative, feature-scoped entity ↔ DTO mapping profiles (`EmployeeMappingProfile`, `UserMappingProfile`)
 - **Result pattern** for expected business outcomes (no exception-driven control flow)
 - **FluentValidation** at the API boundary via action filter
 - **Repository + Unit of Work** abstractions in Application; EF Core implementations in Infrastructure
 - **JWT Bearer** auth with validated issuer/audience/lifetime/signing key
 - **Rate limiting** on auth endpoints; CORS; security response headers; HSTS outside Development
-- **TreatWarningsAsErrors**, nullable reference types, and XML docs project-wide via `Directory.Build.props`
+- **TreatWarningsAsErrors**, nullable reference types, and strict static analysis project-wide via `Directory.Build.props`
+- **API versioning** with `/api/v1/` prefix for future compatibility
 
 ## EF Core migrations
 

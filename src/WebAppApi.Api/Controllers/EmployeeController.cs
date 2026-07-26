@@ -6,7 +6,7 @@ using WebAppApi.Application.DTOs.Employees;
 
 namespace WebAppApi.Api.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/v1/[controller]")]
 [ApiController]
 [Authorize]
 public sealed class EmployeeController(IEmployeeService employeeService) : ControllerBase
@@ -14,7 +14,7 @@ public sealed class EmployeeController(IEmployeeService employeeService) : Contr
     [HttpGet]
     [ProducesResponseType(typeof(ResponseResult<IEnumerable<EmployeeDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetAllEmployees(
+    public async Task<IActionResult> GetAll(
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 10,
         CancellationToken cancellationToken = default)
@@ -39,7 +39,7 @@ public sealed class EmployeeController(IEmployeeService employeeService) : Contr
     [ProducesResponseType(typeof(ResponseResult<EmployeeDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ResponseResult<EmployeeDto>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetEmployeeById(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await employeeService.GetByIdAsync(id, cancellationToken);
         if (!result.IsSuccess)
@@ -51,10 +51,10 @@ public sealed class EmployeeController(IEmployeeService employeeService) : Contr
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(ResponseResult<string>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ResponseResult<string>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ResponseResult<EmployeeDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ResponseResult<EmployeeDto>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> CreateEmployee(
+    public async Task<IActionResult> Create(
         [FromBody] EmployeeCreateDto employeeCreateDto,
         CancellationToken cancellationToken)
     {
@@ -64,20 +64,27 @@ public sealed class EmployeeController(IEmployeeService employeeService) : Contr
             return BadRequest(ResponseResult<string>.Failure(null, result.Message));
         }
 
-        return Ok(ResponseResult<string>.Success(null, result.Message));
+        return Created(string.Empty, ResponseResult<string>.Success(null, result.Message));
     }
 
-    [HttpPut]
+    [HttpPut("{id:guid}")]
     [ProducesResponseType(typeof(ResponseResult<string>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ResponseResult<string>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ResponseResult<string>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> UpdateEmployee(
+    public async Task<IActionResult> Update(
+        Guid id,
         [FromBody] EmployeeUpdateDto employeeUpdateDto,
         CancellationToken cancellationToken)
     {
+        employeeUpdateDto.Id = id;
         var result = await employeeService.UpdateAsync(employeeUpdateDto, cancellationToken);
         if (!result.IsSuccess)
         {
+            if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+            {
+                return NotFound(ResponseResult<string>.Failure(null, result.Message));
+            }
             return BadRequest(ResponseResult<string>.Failure(null, result.Message));
         }
 
@@ -85,10 +92,10 @@ public sealed class EmployeeController(IEmployeeService employeeService) : Contr
     }
 
     [HttpDelete("{id:guid}")]
-    [ProducesResponseType(typeof(ResponseResult<string>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ResponseResult<string>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> DeleteEmployee(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var result = await employeeService.DeleteAsync(id, cancellationToken);
         if (!result.IsSuccess)
@@ -96,6 +103,6 @@ public sealed class EmployeeController(IEmployeeService employeeService) : Contr
             return NotFound(ResponseResult<string>.Failure(null, result.Message));
         }
 
-        return Ok(ResponseResult<string>.Success(null, result.Message));
+        return NoContent();
     }
 }
